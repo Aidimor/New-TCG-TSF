@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab348f8f6ed71ce4c842023d02b75ead, type: 3}
+  m_Name: NewCounterTrapCard
+  m_EditorClassIdentifier: Assembly-CSharp::Combatants.CounterTrapCardSO
+  cardName: New Counter Trap
+  cardTexture: {fileID: 0}
+  description: 
+  triggerCondition: 0
+  damageThreshold: 20
+  primaryPunishment: 0
+  secondaryPunishment: 0
+  negateEnemyFirstCard: 0
+  negateAllEnemyCards: 0
+  flatReflectOrBonusDamage: 0
+  reflectDamagePercent: 0
+  damageReductionPercent: 0
+  healOrShieldAmount: 0
+  skillChargeDelta: 0

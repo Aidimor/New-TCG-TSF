@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.CounterTrapCardSO
   cardName: New Counter Trap
   cardTexture: {fileID: 0}
-  description: 
+  description: 2222222222222
   triggerCondition: 0
   damageThreshold: 20
   primaryPunishment: 0

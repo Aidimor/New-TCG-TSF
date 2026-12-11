@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuffCard.SpecialEffectCardSO
   cardName: New Special Effect
   cardTexture: {fileID: 0}
-  description: 
+  description: 333333333333333
   comboCondition: 0
   requireConditionToTrigger: 0
   ownEffect: 0

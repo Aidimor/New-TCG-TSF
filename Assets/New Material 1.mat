@@ -46,7 +46,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: df847cb90618ce240a832b73ca12564d, type: 3}
+        m_Texture: {fileID: 2800000, guid: 6ee7798ae154ae447aae8a6468a894e6, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -80,7 +80,7 @@ Material:
     - _UVSec: 0
     - _ZWrite: 0
     m_Colors:
-    - _Color: {r: 0.8720193, g: 1, b: 0.7216981, a: 1}
+    - _Color: {r: 1, g: 0.99927276, b: 0.94811314, a: 1}
     - _EmissionColor: {r: 0.0009765625, g: 0.0009765625, b: 0.0009765625, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

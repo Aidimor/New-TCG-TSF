@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: NewBuffCard
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.BuffCardSO
   cardName: New Buff
-  description: 
+  description: 1111111111
   flatAttackBonus: 0
   attackBonusPercent: 0
   healHP: 0

@@ -17,3 +17,6 @@ MonoBehaviour:
   hp: 100
   attack: 15
   portraitTexture: {fileID: 2800000, guid: ed2a8d2516d2af845a8141d7865f587f, type: 3}
+  _skills:
+  - _description: 4535435
+  - _description: jhgffdgfdg

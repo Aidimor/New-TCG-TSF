@@ -24,5 +24,8 @@ namespace Combatants
         [Range(0, 100)]
         public float healPercentage = 0f; // ej. 0.25f = +25%
 
+        public float _sparkCharge;
+
+
     }
 }

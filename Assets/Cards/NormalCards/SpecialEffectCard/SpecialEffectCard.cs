@@ -9,23 +9,24 @@ namespace BuffCard
         SelfPlayedCounterTrapThisTurn,    // Colocaste al menos 1 Counter Trap este turno
         SelfPlayedTwoSpecialEffects,      // Jugaste 2 cartas Special Effect este turno
         SelfHPBelowHalf,                  // El HP de tu Girl está por debajo del 50%
-        SelfHPBelowQuarter,               // El HP de tu Girl está por debajo del 25%
-        SelfHPAbove75Percent,             // El HP de tu Girl está por encima del 75%
-        SelfHasElementAdvantage,          // Tu Girl tiene ventaja elemental (1.25x) este choque
-        SelfHasElementDisadvantage,       // Tu Girl tiene desventaja elemental (0.75x) este choque
+        //SelfHPBelowQuarter,               // El HP de tu Girl está por debajo del 25%
+        //SelfHPAbove75Percent,             // El HP de tu Girl está por encima del 75%
+        //SelfHasElementAdvantage,          // Tu Girl tiene ventaja elemental (1.25x) este choque
+        SelfHasElementDisadvantage,       // Tu Girl tiene desventaja elemental (0.75x) este choq*/ue
         SelfSkillBarTier1OrHigher,        // Tu Girl alcanzó al menos el Nivel 1 de su barra de 3 habilidades
-        SelfSkillBarTier2OrHigher,        // Tu Girl alcanzó al menos el Nivel 2 de su barra de 3 habilidades
-        SelfSkillBarTier3Ready,           // Tu Girl alcanzó el Nivel 3 de su barra de 3 habilidades
-        SelfDeckReshuffledThisTurn,       // Tu mazo de 8 cartas se barajó este turno
+        //SelfSkillBarTier2OrHigher,        // Tu Girl alcanzó al menos el Nivel 2 de su barra de 3 habilidades
+        //SelfSkillBarTier3Ready,           // Tu Girl alcanzó el Nivel 3 de su barra de 3 habilidades
+        //SelfDeckReshuffledThisTurn,       // Tu mazo de 8 cartas se barajó este turno
 
         // --- Condiciones basadas en la Girl o cartas del ENEMIGO ---
         EnemyPlayedAnyCardThisTurn,       // El enemigo jugó al menos 1 carta este turno
         EnemyPlayedBuffThisTurn,          // El enemigo jugó al menos 1 carta Buff este turno
         EnemyPlayedSpecialEffectThisTurn, // El enemigo jugó al menos 1 carta Special Effect este turno
         EnemyPlayedCounterTrapThisTurn,   // El enemigo colocó al menos 1 Counter Trap este turno
-        EnemyHPBelowHalf,                 // El HP de la Girl enemiga está por debajo del 50%
-        EnemyHPAboveHalf,                 // El HP de la Girl enemiga está por encima del 50%
-        MutualVolatilityClash,            // Choque elemental de alta volatilidad mutua
+        EnemySkillBarTier1OrHigher,        // Tu Girl alcanzó al menos el Nivel 1 de su barra de 3 habilidades
+        //EnemyHPBelowHalf,                 // El HP de la Girl enemiga está por debajo del 50%
+        //EnemyHPAboveHalf,                 // El HP de la Girl enemiga está por encima del 50%
+        //MutualVolatilityClash,            // Choque elemental de alta volatilidad mutua
         SameElementMirrorClash            // Ambas Girls comparten el mismo elemento
     }
 

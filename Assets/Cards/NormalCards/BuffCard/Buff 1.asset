@@ -10,11 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aa90ce2f028d0b9438603a2fc34a45f8, type: 3}
-  m_Name: NewBuffCard
+  m_Name: Buff 1
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.BuffCardSO
   cardName: New Buff
-  description: 1111111111
+  description: 
   flatAttackBonus: 0
   attackBonusPercent: 0
-  healHP: 0
+  healHP: 12
   healPercentage: 0
+  _sparkCharge: 0

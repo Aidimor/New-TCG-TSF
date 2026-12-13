@@ -10,19 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab348f8f6ed71ce4c842023d02b75ead, type: 3}
-  m_Name: NewCounterTrapCard
+  m_Name: Counter 2
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.CounterTrapCardSO
   cardName: New Counter Trap
   cardTexture: {fileID: 0}
-  description: 2222222222222
-  triggerCondition: 0
-  damageThreshold: 20
-  primaryPunishment: 0
+  description: 
+  triggerCondition: 8
+  damageThreshold: 0
+  primaryPunishment: 7
   secondaryPunishment: 0
-  negateEnemyFirstCard: 0
-  negateAllEnemyCards: 0
-  flatReflectOrBonusDamage: 0
-  reflectDamagePercent: 0
-  damageReductionPercent: 0
-  healOrShieldAmount: 0
-  skillChargeDelta: 0
+  _value: 0

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.CounterTrapCardSO
   cardName: New Counter Trap
   cardTexture: {fileID: 0}
-  description: 
+  description: If the enemy Actives Skill 1 - Cancel the activation
   triggerCondition: 8
   damageThreshold: 0
   primaryPunishment: 7

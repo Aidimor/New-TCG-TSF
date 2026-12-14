@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuffCard.SpecialEffectCardSO
   cardName: New Special Effect
   cardTexture: {fileID: 0}
-  description: 
-  comboCondition: 0
+  description: 'Combo: Enemy Play buff - Damage x 2'
+  comboCondition: 7
   requireConditionToTrigger: 0
-  ownEffect: 1
+  ownEffect: 0
   effectValue: 0
   skillChargeValue: 0
   comboMultiplier: 2

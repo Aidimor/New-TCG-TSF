@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuffCard.SpecialEffectCardSO
   cardName: New Special Effect
   cardTexture: {fileID: 0}
-  description: 
+  description: 'Combo: Enemy same element - Charge own SparkGauge'
   comboCondition: 11
   requireConditionToTrigger: 0
-  ownEffect: 5
-  effectValue: 0
+  ownEffect: 2
+  effectValue: 50
   skillChargeValue: 0
   comboMultiplier: 1

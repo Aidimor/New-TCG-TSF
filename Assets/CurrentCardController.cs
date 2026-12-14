@@ -24,6 +24,7 @@ public class CurrentCardController : MonoBehaviour
     public Texture[] _frontCardTexture;
 
     private int _lastLoggedId = -1;
+    public Color[] _cardsMainColors;
 
     [System.Serializable]
     public class CardMainAssets
@@ -128,7 +129,7 @@ public class CurrentCardController : MonoBehaviour
             {
                 _cardMainAssets._girlObject[girlIndex].SetActive(true);
             }
-
+            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[0];
             ApplyFrontCardTexture(0);
             BindGirlSkillDescriptions(girl);
             ApplyTextureFromIndex(0);
@@ -144,7 +145,7 @@ public class CurrentCardController : MonoBehaviour
 
             if (_cardMainAssets._normalCardDescription != null)
                 _cardMainAssets._normalCardDescription.text = buff.description;
-
+            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[1];
             ApplyTextureFromIndex(1);
         }
         else if (card is SpecialEffectCardSO special)
@@ -158,7 +159,7 @@ public class CurrentCardController : MonoBehaviour
 
             if (_cardMainAssets._normalCardDescription != null)
                 _cardMainAssets._normalCardDescription.text = special.description;
-
+            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[2];
             ApplyTextureFromIndex(2);
         }
         else if (card is CounterTrapCardSO trap)
@@ -172,7 +173,7 @@ public class CurrentCardController : MonoBehaviour
 
             if (_cardMainAssets._normalCardDescription != null)
                 _cardMainAssets._normalCardDescription.text = trap.description;
-
+            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[3];
             ApplyTextureFromIndex(3);
         }
     }

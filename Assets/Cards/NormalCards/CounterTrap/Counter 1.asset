@@ -14,15 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.CounterTrapCardSO
   cardName: New Counter Trap
   cardTexture: {fileID: 0}
-  description: 
+  description: If the enemy plays a counter - Negate Enemy Attack this turn
   triggerCondition: 2
   damageThreshold: 0
   primaryPunishment: 1
   secondaryPunishment: 0
-  negateEnemyFirstCard: 0
-  negateAllEnemyCards: 0
-  flatReflectOrBonusDamage: 0
-  reflectDamagePercent: 0
-  damageReductionPercent: 0
-  healOrShieldAmount: 0
-  skillChargeDelta: 0
+  _value: 0

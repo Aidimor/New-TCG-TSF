@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuffCard.SpecialEffectCardSO
   cardName: New Special Effect
   cardTexture: {fileID: 0}
+  _iconSprite: {fileID: 265383250, guid: 8d35074cc3e6e0541b7d9bebd40341de, type: 3}
   description: 'Combo: Own Buff - +40 Damage'
   comboCondition: 0
   requireConditionToTrigger: 0

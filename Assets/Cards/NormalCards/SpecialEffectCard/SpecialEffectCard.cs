@@ -52,7 +52,8 @@ namespace BuffCard
         [Header("Card Identity")]
         public string cardName = "New Special Effect";
         public Texture2D cardTexture;
-
+        public Sprite _iconSprite;
+        public int _cost;
         [TextArea(2, 4)]
         public string description;
 

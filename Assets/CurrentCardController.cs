@@ -1,5 +1,4 @@
 using BuffCard;
-using BuffCard;
 using Combatants;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,6 +6,9 @@ using TMPro;
 
 public class CurrentCardController : MonoBehaviour
 {
+
+
+
     [Header("Card Selection ID")]
     [Min(0)]
     public int selectedCardId = 0;
@@ -15,7 +17,7 @@ public class CurrentCardController : MonoBehaviour
     public List<CardGirlSO> GirlsCards = new List<CardGirlSO>();
     public List<BuffCardSO> buffCardPrefabs = new List<BuffCardSO>();
     public List<SpecialEffectCardSO> specialEffectCardPrefabs = new List<SpecialEffectCardSO>();
-    public List<CounterTrapCardSO> counterTrapCardPrefabs = new List<CounterTrapCardSO>();
+ 
 
     [Header("Main Card Textures")]
     [Tooltip("Orden sugerido: [0] Girl, [1] Buff, [2] Special Effect, [3] Counter Trap")]
@@ -24,7 +26,7 @@ public class CurrentCardController : MonoBehaviour
     public Texture[] _frontCardTexture;
 
     private int _lastLoggedId = -1;
-    public Color[] _cardsMainColors;
+   
 
     [System.Serializable]
     public class CardMainAssets
@@ -85,15 +87,14 @@ public class CurrentCardController : MonoBehaviour
             return specialEffectCardPrefabs[index];
         index -= specialEffectCardPrefabs.Count;
 
-        if (index < counterTrapCardPrefabs.Count)
-            return counterTrapCardPrefabs[index];
+   
 
         return null;
     }
 
     public void LogSelectedCardById(int id)
     {
-        int totalCards = GirlsCards.Count + buffCardPrefabs.Count + specialEffectCardPrefabs.Count + counterTrapCardPrefabs.Count;
+        int totalCards = GirlsCards.Count + buffCardPrefabs.Count + specialEffectCardPrefabs.Count;
 
         if (totalCards == 0)
         {
@@ -129,9 +130,8 @@ public class CurrentCardController : MonoBehaviour
             {
                 _cardMainAssets._girlObject[girlIndex].SetActive(true);
             }
-            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[0];
-            ApplyFrontCardTexture(0);
-            BindGirlSkillDescriptions(girl);
+            //_cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = CardMainController.Instance._cardsMainColors[0];
+            ApplyFrontCardTexture(0);           
             ApplyTextureFromIndex(0);
         }
         else if (card is BuffCardSO buff)
@@ -145,7 +145,7 @@ public class CurrentCardController : MonoBehaviour
 
             if (_cardMainAssets._normalCardDescription != null)
                 _cardMainAssets._normalCardDescription.text = buff.description;
-            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[1];
+            //_cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = CardMainController.Instance._cardsMainColors[1];
             ApplyTextureFromIndex(1);
         }
         else if (card is SpecialEffectCardSO special)
@@ -159,22 +159,8 @@ public class CurrentCardController : MonoBehaviour
 
             if (_cardMainAssets._normalCardDescription != null)
                 _cardMainAssets._normalCardDescription.text = special.description;
-            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[2];
+            //_cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = CardMainController.Instance._cardsMainColors[2];
             ApplyTextureFromIndex(2);
-        }
-        else if (card is CounterTrapCardSO trap)
-        {
-            Debug.Log($"[ID: {id}] Tipo: Counter Trap | Nombre: {trap.cardName} (Asset: {trap.name})");
-
-            SetNormalCardActive(true);
-            SetSkillsActive(false);
-
-            ApplyFrontCardTexture(3);
-
-            if (_cardMainAssets._normalCardDescription != null)
-                _cardMainAssets._normalCardDescription.text = trap.description;
-            _cardMainAssets._frontObject.GetComponent<MeshRenderer>().materials[0].color = _cardsMainColors[3];
-            ApplyTextureFromIndex(3);
         }
     }
 
@@ -206,21 +192,7 @@ public class CurrentCardController : MonoBehaviour
         }
     }
 
-    private void BindGirlSkillDescriptions(CardGirlSO girl)
-    {
-        if (_cardMainAssets._skillAssets == null || girl._skills == null) return;
 
-        int maxSkills = Mathf.Min(_cardMainAssets._skillAssets.Length, girl._skills.Length);
-        for (int i = 0; i < maxSkills; i++)
-        {
-            if (_cardMainAssets._skillAssets[i] != null &&
-                _cardMainAssets._skillAssets[i]._descriptionText != null &&
-                girl._skills[i] != null)
-            {
-                _cardMainAssets._skillAssets[i]._descriptionText.text = girl._skills[i]._description;
-            }
-        }
-    }
 
     private void ApplyFrontCardTexture(int frontIndex)
     {

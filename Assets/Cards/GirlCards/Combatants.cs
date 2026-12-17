@@ -1,3 +1,4 @@
+using BuffCard;
 using UnityEngine;
 
 namespace Combatants
@@ -26,12 +27,10 @@ namespace Combatants
         public int attack = 15;
 
         public Texture2D portraitTexture;
+    
 
-        [System.Serializable]
-        public class Skills
-        {
-            public string _description;
-        }
-        public Skills[] _skills;
+        public BuffCardSO[] _buffCard;
+      
+        public SpecialEffectCardSO[] _specialEffectCard;
     }
 }

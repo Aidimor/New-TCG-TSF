@@ -13,9 +13,12 @@ MonoBehaviour:
   m_Name: Buff 4
   m_EditorClassIdentifier: Assembly-CSharp::Combatants.BuffCardSO
   cardName: New Buff
-  description: 
-  flatAttackBonus: 4
-  attackBonusPercent: 0
+  _iconImage: {fileID: -1204155161, guid: 8d35074cc3e6e0541b7d9bebd40341de, type: 3}
+  _cost: 4
+  description: +20 Damage this turn
+  flatAttackBonus: 0
+  AttackBonusThisTurn: 0
+  maxHpBonus: 0
+  pointsBonus: 0
   healHP: 0
-  healPercentage: 0
-  _sparkCharge: 20
+  _sparkCharge: 0

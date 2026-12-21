@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 767fb923b0e1dec47b2c7763440b90d6, type: 3}
+  m_Name: 2
+  m_EditorClassIdentifier: Assembly-CSharp::AquariumMapData
+  mapReference: {fileID: 2800000, guid: c7e08409d43305a4e888e99697f98edc, type: 3}
+  heightReference: {fileID: 2800000, guid: d5bfc2b9c7a8f1f459168d2cc45ad434, type: 3}

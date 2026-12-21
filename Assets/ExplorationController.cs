@@ -44,6 +44,10 @@ public class ExplorationController : MonoBehaviour
     private Quaternion stageBaseLocalRotation;
     private bool isTransitioningView = false;
 
+    public Animator _cameraAnimator;
+
+    public MapController _scriptMap;
+
     void Start()
     {
         if (targetPlaneRenderer == null)
@@ -176,6 +180,8 @@ public class ExplorationController : MonoBehaviour
         }
     }
 
+
+
     public IEnumerator ChangeNumerator(int ID)
     {
         isTransitioningView = true;
@@ -208,5 +214,54 @@ public class ExplorationController : MonoBehaviour
             _shineAnimator.SetBool("ShineIn", false);
 
         isTransitioningView = false;
+    }
+
+    public void NextStage()
+    {
+        switch (currentIndex)
+        {
+            case 0:
+                if(_scriptMap.CurrentMapIndex > 0)
+                {
+                    StartCoroutine(ForwardNumerator());
+                }
+            
+                break;
+      
+            case 2:
+
+                if (_scriptMap.CurrentMapIndex >= 0)
+                {
+                    StartCoroutine(ForwardNumerator());
+                }
+                break;
+    
+        }
+     
+    }
+
+    public IEnumerator ForwardNumerator()
+    {
+        _nextParticle[2].Play();
+        _shineAnimator.SetBool("ShineIn", true);
+        _cameraAnimator.SetTrigger("CameraIn");
+
+        yield return new WaitForSeconds(1);
+        switch (currentIndex)
+        {
+            case 0:
+                _scriptMap.PreviousMap();
+                break;
+            case 1:
+                break;
+            case 2:
+
+                _scriptMap.NextMap();
+                break;
+            case 3:
+                break;
+        }
+        yield return new WaitForSeconds(0.2f);
+        _shineAnimator.SetBool("ShineIn", false);
     }
 }

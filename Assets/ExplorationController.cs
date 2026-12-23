@@ -48,20 +48,7 @@ public class ExplorationController : MonoBehaviour
     public Animator _cameraAnimator;
     public MapController _scriptMap;
 
-    [Header("Datos de Mapas (para _specialMoves)")]
-    [SerializeField] private AquariumMapData[] mapsData;
-
-    [Header("Nombre del método en MapController")]
-    [SerializeField]
-    private string[] mapJumpMethodCandidates = new string[]
-    {
-        "GoToMap",
-        "LoadMap",
-        "SetMap",
-        "SelectMap",
-        "ChangeMap"
-    };
-    [SerializeField] private string mapJumpMethodName = "GoToMap";
+    [Header("Transiciones de Mapa")]
     [SerializeField] private bool resetViewIndexOnStageChange = false;
 
     void Start()
@@ -217,28 +204,16 @@ public class ExplorationController : MonoBehaviour
 
     public void NextStage()
     {
-        Debug.Log($"[NextStage] busy={isMovingStage} map={_scriptMap} idx={_scriptMap?.CurrentMapIndex} pose={GetCurrentPose()}");
         if (isMovingStage || _scriptMap == null) return;
 
-        if (mapsData == null || mapsData.Length == 0)
-        {
-            Debug.LogWarning("[NextStage] mapsData está vacío en ExplorationController.");
-            return;
-        }
+        var maps = _scriptMap.Maps;
+        if (maps == null || maps.Count == 0) return;
 
         int mapIdx = _scriptMap.CurrentMapIndex;
-        if (mapIdx < 0 || mapIdx >= mapsData.Length)
-        {
-            Debug.LogWarning($"[NextStage] mapIdx {mapIdx} fuera de rango (Length={mapsData.Length}).");
-            return;
-        }
+        if (mapIdx < 0 || mapIdx >= maps.Count) return;
 
-        AquariumMapData data = mapsData[mapIdx];
-        if (data == null || data._specialMoves == null)
-        {
-            Debug.LogWarning($"[NextStage] mapsData[{mapIdx}] o _specialMoves es null.");
-            return;
-        }
+        AquariumMapData data = maps[mapIdx];
+        if (data == null || data._specialMoves == null) return;
 
         AquariumMapData.SpecialMoves.Pose pose = GetCurrentPose();
 
@@ -247,13 +222,10 @@ public class ExplorationController : MonoBehaviour
             var move = data._specialMoves[i];
             if (move != null && move._pose == pose)
             {
-                Debug.Log($"[NextStage] Match -> _toPos={move._toPos}");
                 StartCoroutine(ForwardNumerator(move._toPos));
                 return;
             }
         }
-
-        Debug.LogWarning($"[NextStage] Sin match para pose={pose} en {data.name}.");
     }
 
     public IEnumerator ForwardNumerator(int targetPos)
@@ -271,11 +243,8 @@ public class ExplorationController : MonoBehaviour
 
         yield return new WaitForSeconds(1f);
 
-        bool jumped = JumpMapControllerTo(targetPos);
-        if (!jumped)
-        {
-            Debug.LogWarning($"[ForwardNumerator] No se encontró método de salto en MapController para targetPos={targetPos}. Revisa el nombre en MapJumpMethodName.");
-        }
+        if (_scriptMap != null)
+            _scriptMap.SetMap(targetPos);
 
         if (resetViewIndexOnStageChange)
         {
@@ -289,59 +258,5 @@ public class ExplorationController : MonoBehaviour
             _shineAnimator.SetBool("ShineIn", false);
 
         isMovingStage = false;
-    }
-
-    private bool JumpMapControllerTo(int targetPos)
-    {
-        if (_scriptMap == null) return false;
-
-        var type = _scriptMap.GetType();
-        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-
-        // 1) Intenta el método configurado en el Inspector
-        if (!string.IsNullOrEmpty(mapJumpMethodName))
-        {
-            var method = type.GetMethod(mapJumpMethodName, flags, null, new[] { typeof(int) }, null);
-            if (method != null)
-            {
-                method.Invoke(_scriptMap, new object[] { targetPos });
-                return true;
-            }
-        }
-
-        // 2) Respaldo automático por nombres comunes
-        if (mapJumpMethodCandidates != null)
-        {
-            for (int i = 0; i < mapJumpMethodCandidates.Length; i++)
-            {
-                string candidate = mapJumpMethodCandidates[i];
-                if (string.IsNullOrEmpty(candidate)) continue;
-
-                var method = type.GetMethod(candidate, flags, null, new[] { typeof(int) }, null);
-                if (method != null)
-                {
-                    mapJumpMethodName = candidate;
-                    method.Invoke(_scriptMap, new object[] { targetPos });
-                    return true;
-                }
-            }
-        }
-
-        // 3) Último recurso: si solo existe CurrentMapIndex como propiedad/campo escribible
-        var prop = type.GetProperty("CurrentMapIndex", flags);
-        if (prop != null && prop.CanWrite)
-        {
-            prop.SetValue(_scriptMap, targetPos);
-            return true;
-        }
-
-        var field = type.GetField("CurrentMapIndex", flags);
-        if (field != null)
-        {
-            field.SetValue(_scriptMap, targetPos);
-            return true;
-        }
-
-        return false;
     }
 }

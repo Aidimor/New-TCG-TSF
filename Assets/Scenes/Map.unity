@@ -8311,19 +8311,6 @@ MonoBehaviour:
   invertMouseY: 0
   _cameraAnimator: {fileID: 67518328}
   _scriptMap: {fileID: 1747881471}
-  mapsData:
-  - {fileID: 11400000, guid: d4eacdb60a3d60345a32af1b7e247e00, type: 2}
-  - {fileID: 11400000, guid: 7085cea6f93501c4f8a748ae9afc18da, type: 2}
-  - {fileID: 11400000, guid: 00323f06437428546bcb09cdc75f9d93, type: 2}
-  - {fileID: 11400000, guid: c7b47b2174abc2d47970f1a6b17d46d3, type: 2}
-  - {fileID: 11400000, guid: c7b47b2174abc2d47970f1a6b17d46d3, type: 2}
-  mapJumpMethodCandidates:
-  - GoToMap
-  - LoadMap
-  - SetMap
-  - SelectMap
-  - ChangeMap
-  mapJumpMethodName: GoToMap
   resetViewIndexOnStageChange: 0
 --- !u!4 &388993669
 Transform:
@@ -30608,6 +30595,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7085cea6f93501c4f8a748ae9afc18da, type: 2}
   - {fileID: 11400000, guid: 00323f06437428546bcb09cdc75f9d93, type: 2}
   - {fileID: 11400000, guid: c7b47b2174abc2d47970f1a6b17d46d3, type: 2}
+  - {fileID: 11400000, guid: 4ee0485a01233c34893c4b364edaaf22, type: 2}
+  - {fileID: 11400000, guid: ee813721d08433647bcecc1974ddbe0c, type: 2}
   currentMapIndex: 0
   loopMaps: 1
   targetRenderer: {fileID: 1090910405}

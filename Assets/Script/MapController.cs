@@ -13,8 +13,8 @@ public class MapController : MonoBehaviour
     [Header("Target Material (Optional)")]
     [SerializeField] private Renderer targetRenderer;
     [SerializeField] private string texturePropertyName = "_MainTex";
-    [SerializeField] private string heightPropertyName = "_ParallaxMap"; // Standard: _ParallaxMap | Shader Graph/URP: ajusta según tu shader
-    [SerializeField] private string heightStrengthPropertyName = "_Parallax"; // Standard: _Parallax (rango Inspector 0.005 - 0.08)
+    [SerializeField] private string heightPropertyName = "_ParallaxMap";
+    [SerializeField] private string heightStrengthPropertyName = "_Parallax";
     [SerializeField] private float maxHeightStrength = 0.08f;
 
     [Header("Stage Transition Sync (Optional)")]
@@ -24,6 +24,7 @@ public class MapController : MonoBehaviour
 
     public event Action<int, AquariumMapData> StageChanged;
 
+    public IReadOnlyList<AquariumMapData> Maps => maps;
     public int CurrentMapIndex => currentMapIndex;
 
     public AquariumMapData CurrentMap =>
@@ -35,7 +36,7 @@ public class MapController : MonoBehaviour
     {
         if (maps != null && maps.Count > 0)
         {
-            currentMapIndex = Mathf.Clamp(0, 0, maps.Count - 1);
+            currentMapIndex = Mathf.Clamp(currentMapIndex, 0, maps.Count - 1);
             ApplyMap(maps[currentMapIndex], notify: true);
         }
     }
@@ -116,7 +117,7 @@ public class MapController : MonoBehaviour
 
         if (resetViewIndexOnStageChange && explorationController != null)
         {
-            explorationController.currentIndex = 0;
+            explorationController.currentIndex = 2; // FRONT
         }
 
         if (notify)

@@ -19,3 +19,5 @@ MonoBehaviour:
     _toPos: 1
   - _pose: 0
     _toPos: 3
+  - _pose: 2
+    _toPos: 4

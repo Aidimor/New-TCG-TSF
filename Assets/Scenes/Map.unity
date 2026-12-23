@@ -8311,6 +8311,20 @@ MonoBehaviour:
   invertMouseY: 0
   _cameraAnimator: {fileID: 67518328}
   _scriptMap: {fileID: 1747881471}
+  mapsData:
+  - {fileID: 11400000, guid: d4eacdb60a3d60345a32af1b7e247e00, type: 2}
+  - {fileID: 11400000, guid: 7085cea6f93501c4f8a748ae9afc18da, type: 2}
+  - {fileID: 11400000, guid: 00323f06437428546bcb09cdc75f9d93, type: 2}
+  - {fileID: 11400000, guid: c7b47b2174abc2d47970f1a6b17d46d3, type: 2}
+  - {fileID: 11400000, guid: c7b47b2174abc2d47970f1a6b17d46d3, type: 2}
+  mapJumpMethodCandidates:
+  - GoToMap
+  - LoadMap
+  - SetMap
+  - SelectMap
+  - ChangeMap
+  mapJumpMethodName: GoToMap
+  resetViewIndexOnStageChange: 0
 --- !u!4 &388993669
 Transform:
   m_ObjectHideFlags: 0
@@ -30591,10 +30605,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   maps:
   - {fileID: 11400000, guid: d4eacdb60a3d60345a32af1b7e247e00, type: 2}
-  - {fileID: 11400000, guid: 49eaa7652bff5cd4e80efbe41c7db722, type: 2}
-  - {fileID: 11400000, guid: d77c4fd9919b4524db4b1533577144e8, type: 2}
-  - {fileID: 11400000, guid: 4d6d447b053dbb64b8297ae40d05402d, type: 2}
-  - {fileID: 11400000, guid: 5b784e3d13b78be4697d24fba92df821, type: 2}
+  - {fileID: 11400000, guid: 7085cea6f93501c4f8a748ae9afc18da, type: 2}
+  - {fileID: 11400000, guid: 00323f06437428546bcb09cdc75f9d93, type: 2}
+  - {fileID: 11400000, guid: c7b47b2174abc2d47970f1a6b17d46d3, type: 2}
   currentMapIndex: 0
   loopMaps: 1
   targetRenderer: {fileID: 1090910405}

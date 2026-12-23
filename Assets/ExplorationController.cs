@@ -11,14 +11,14 @@ public class ExplorationController : MonoBehaviour
     [SerializeField]
     private Vector2[] viewOffsets = new Vector2[4]
     {
-        new Vector2(0f, 0.5f),    // 0: Arriba-Izquierda (FRONT / 0°)
-        new Vector2(0.5f, 0.5f),  // 1: Arriba-Derecha (RIGHT / 90°)
-        new Vector2(0f, 0f),      // 2: Abajo-Izquierda (BACK / 180°)
-        new Vector2(0.5f, 0f)     // 3: Abajo-Derecha (LEFT / 270°)
+        new Vector2(0f, 0.5f),    // 0: BACK
+        new Vector2(0.5f, 0.5f),  // 1: LEFT
+        new Vector2(0f, 0f),      // 2: FRONT
+        new Vector2(0.5f, 0f)     // 3: RIGHT
     };
 
     private Material targetMaterial;
-    public int currentIndex = 0;
+    public int currentIndex = 2; // 0: BACK, 1: LEFT, 2: FRONT, 3: RIGHT
 
     public Animator _shineAnimator;
     public ParticleSystem[] _nextParticle;
@@ -35,30 +35,42 @@ public class ExplorationController : MonoBehaviour
     [SerializeField] private Vector2 positionClampY = new Vector2(-0.8f, 0.8f);
 
     [Header("Clamps de Rotación (Grados Locales)")]
-    [SerializeField] private Vector2 rotationClampX = new Vector2(-4f, 4f); // Pitch (arriba/abajo)
-    [SerializeField] private Vector2 rotationClampY = new Vector2(-6f, 6f); // Yaw (izq/der)
+    [SerializeField] private Vector2 rotationClampX = new Vector2(-4f, 4f);
+    [SerializeField] private Vector2 rotationClampY = new Vector2(-6f, 6f);
     [SerializeField] private bool invertMouseX = false;
-    [SerializeField] private bool invertMouseY = true; // true = mover mouse arriba inclina hacia arriba en vista de cámara
+    [SerializeField] private bool invertMouseY = true;
 
     private Vector3 stageBaseLocalPosition;
     private Quaternion stageBaseLocalRotation;
     private bool isTransitioningView = false;
+    private bool isMovingStage = false;
 
     public Animator _cameraAnimator;
-
     public MapController _scriptMap;
+
+    [Header("Datos de Mapas (para _specialMoves)")]
+    [SerializeField] private AquariumMapData[] mapsData;
+
+    [Header("Nombre del método en MapController")]
+    [SerializeField]
+    private string[] mapJumpMethodCandidates = new string[]
+    {
+        "GoToMap",
+        "LoadMap",
+        "SetMap",
+        "SelectMap",
+        "ChangeMap"
+    };
+    [SerializeField] private string mapJumpMethodName = "GoToMap";
+    [SerializeField] private bool resetViewIndexOnStageChange = false;
 
     void Start()
     {
         if (targetPlaneRenderer == null)
-        {
             targetPlaneRenderer = GetComponent<Renderer>();
-        }
 
         if (stageParent == null && _stage != null && _stage.transform.parent != null)
-        {
             stageParent = _stage.transform.parent;
-        }
 
         if (stageParent != null)
         {
@@ -76,16 +88,12 @@ public class ExplorationController : MonoBehaviour
 
     void Update()
     {
-        if (!isTransitioningView)
+        if (!isTransitioningView && !isMovingStage)
         {
             if (Input.GetKeyDown(KeyCode.RightArrow))
-            {
                 NextView();
-            }
             else if (Input.GetKeyDown(KeyCode.LeftArrow))
-            {
                 PreviousView();
-            }
         }
 
         UpdateExplorationLook();
@@ -105,40 +113,25 @@ public class ExplorationController : MonoBehaviour
 
         if (isExploring)
         {
-            // Normaliza la posición del mouse de [0, 1] a [-1, 1]
             float nx = Mathf.Clamp01(Input.mousePosition.x / Mathf.Max(1f, Screen.width)) * 2f - 1f;
             float ny = Mathf.Clamp01(Input.mousePosition.y / Mathf.Max(1f, Screen.height)) * 2f - 1f;
 
             float dirX = invertMouseX ? -nx : nx;
             float dirY = invertMouseY ? -ny : ny;
 
-            float offsetX = Mathf.Clamp(dirX * Mathf.Max(Mathf.Abs(positionClampX.x), Mathf.Abs(positionClampX.y)), positionClampX.x, positionClampX.y);
-            float offsetY = Mathf.Clamp(dirY * Mathf.Max(Mathf.Abs(positionClampY.x), Mathf.Abs(positionClampY.y)), positionClampY.x, positionClampY.y);
-
-            // Si los límites asimétricos importan (ej. -2 a 0.5), mapeamos directo desde [-1, 1] al rango
-            offsetX = MapSignedToRange(dirX, positionClampX);
-            offsetY = MapSignedToRange(dirY, positionClampY);
+            float offsetX = MapSignedToRange(dirX, positionClampX);
+            float offsetY = MapSignedToRange(dirY, positionClampY);
 
             targetPosition = stageBaseLocalPosition + new Vector3(offsetX, offsetY, 0f);
 
-            float pitchX = MapSignedToRange(dirY, rotationClampX); // Arriba/abajo
-            float yawY = MapSignedToRange(-dirX, rotationClampY);  // Izq/der
+            float pitchX = MapSignedToRange(dirY, rotationClampX);
+            float yawY = MapSignedToRange(-dirX, rotationClampY);
 
-            Quaternion extraRot = Quaternion.Euler(pitchX, yawY, 0f);
-            targetRotation = stageBaseLocalRotation * extraRot;
+            targetRotation = stageBaseLocalRotation * Quaternion.Euler(pitchX, yawY, 0f);
         }
 
-        stageParent.localPosition = Vector3.Lerp(
-            stageParent.localPosition,
-            targetPosition,
-            Time.deltaTime * moveSmoothSpeed
-        );
-
-        stageParent.localRotation = Quaternion.Slerp(
-            stageParent.localRotation,
-            targetRotation,
-            Time.deltaTime * rotateSmoothSpeed
-        );
+        stageParent.localPosition = Vector3.Lerp(stageParent.localPosition, targetPosition, Time.deltaTime * moveSmoothSpeed);
+        stageParent.localRotation = Quaternion.Slerp(stageParent.localRotation, targetRotation, Time.deltaTime * rotateSmoothSpeed);
     }
 
     private float MapSignedToRange(float signedValue, Vector2 range)
@@ -150,20 +143,21 @@ public class ExplorationController : MonoBehaviour
 
     public void NextView()
     {
-        if (viewOffsets.Length == 0) return;
+        if (viewOffsets == null || viewOffsets.Length == 0) return;
         currentIndex = (currentIndex + 1) % viewOffsets.Length;
         StartCoroutine(ChangeNumerator(0));
     }
 
     public void PreviousView()
     {
-        if (viewOffsets.Length == 0) return;
+        if (viewOffsets == null || viewOffsets.Length == 0) return;
         currentIndex = (currentIndex - 1 + viewOffsets.Length) % viewOffsets.Length;
         StartCoroutine(ChangeNumerator(1));
     }
 
     private void ResolveTextureProperty()
     {
+        if (targetMaterial == null) return;
         if (targetMaterial.HasProperty(texturePropertyName)) return;
 
         if (targetMaterial.HasProperty("_MainTex"))
@@ -174,13 +168,13 @@ public class ExplorationController : MonoBehaviour
 
     private void ApplyOffset()
     {
-        if (targetMaterial != null && targetMaterial.HasProperty(texturePropertyName))
+        if (targetMaterial != null && viewOffsets != null && viewOffsets.Length > 0)
         {
-            targetMaterial.SetTextureOffset(texturePropertyName, viewOffsets[currentIndex]);
+            int clamped = Mathf.Clamp(currentIndex, 0, viewOffsets.Length - 1);
+            if (targetMaterial.HasProperty(texturePropertyName))
+                targetMaterial.SetTextureOffset(texturePropertyName, viewOffsets[clamped]);
         }
     }
-
-
 
     public IEnumerator ChangeNumerator(int ID)
     {
@@ -195,15 +189,8 @@ public class ExplorationController : MonoBehaviour
 
         if (anim != null)
         {
-            switch (ID)
-            {
-                case 1:
-                    anim.SetTrigger("Left");
-                    break;
-                case 0:
-                    anim.SetTrigger("Right");
-                    break;
-            }
+            if (ID == 1) anim.SetTrigger("Left");
+            else if (ID == 0) anim.SetTrigger("Right");
         }
 
         yield return new WaitForSeconds(0.5f);
@@ -216,52 +203,145 @@ public class ExplorationController : MonoBehaviour
         isTransitioningView = false;
     }
 
-    public void NextStage()
+    private AquariumMapData.SpecialMoves.Pose GetCurrentPose()
     {
-        switch (currentIndex)
+        return currentIndex switch
         {
-            case 0:
-                if(_scriptMap.CurrentMapIndex > 0)
-                {
-                    StartCoroutine(ForwardNumerator());
-                }
-            
-                break;
-      
-            case 2:
-
-                if (_scriptMap.CurrentMapIndex >= 0)
-                {
-                    StartCoroutine(ForwardNumerator());
-                }
-                break;
-    
-        }
-     
+            0 => AquariumMapData.SpecialMoves.Pose.Back,
+            1 => AquariumMapData.SpecialMoves.Pose.Left,
+            2 => AquariumMapData.SpecialMoves.Pose.Front,
+            3 => AquariumMapData.SpecialMoves.Pose.Right,
+            _ => AquariumMapData.SpecialMoves.Pose.Front
+        };
     }
 
-    public IEnumerator ForwardNumerator()
+    public void NextStage()
     {
-        _nextParticle[2].Play();
-        _shineAnimator.SetBool("ShineIn", true);
-        _cameraAnimator.SetTrigger("CameraIn");
+        Debug.Log($"[NextStage] busy={isMovingStage} map={_scriptMap} idx={_scriptMap?.CurrentMapIndex} pose={GetCurrentPose()}");
+        if (isMovingStage || _scriptMap == null) return;
 
-        yield return new WaitForSeconds(1);
-        switch (currentIndex)
+        if (mapsData == null || mapsData.Length == 0)
         {
-            case 0:
-                _scriptMap.PreviousMap();
-                break;
-            case 1:
-                break;
-            case 2:
-
-                _scriptMap.NextMap();
-                break;
-            case 3:
-                break;
+            Debug.LogWarning("[NextStage] mapsData está vacío en ExplorationController.");
+            return;
         }
+
+        int mapIdx = _scriptMap.CurrentMapIndex;
+        if (mapIdx < 0 || mapIdx >= mapsData.Length)
+        {
+            Debug.LogWarning($"[NextStage] mapIdx {mapIdx} fuera de rango (Length={mapsData.Length}).");
+            return;
+        }
+
+        AquariumMapData data = mapsData[mapIdx];
+        if (data == null || data._specialMoves == null)
+        {
+            Debug.LogWarning($"[NextStage] mapsData[{mapIdx}] o _specialMoves es null.");
+            return;
+        }
+
+        AquariumMapData.SpecialMoves.Pose pose = GetCurrentPose();
+
+        for (int i = 0; i < data._specialMoves.Length; i++)
+        {
+            var move = data._specialMoves[i];
+            if (move != null && move._pose == pose)
+            {
+                Debug.Log($"[NextStage] Match -> _toPos={move._toPos}");
+                StartCoroutine(ForwardNumerator(move._toPos));
+                return;
+            }
+        }
+
+        Debug.LogWarning($"[NextStage] Sin match para pose={pose} en {data.name}.");
+    }
+
+    public IEnumerator ForwardNumerator(int targetPos)
+    {
+        isMovingStage = true;
+
+        if (_nextParticle != null && _nextParticle.Length > 2 && _nextParticle[2] != null)
+            _nextParticle[2].Play();
+
+        if (_shineAnimator != null)
+            _shineAnimator.SetBool("ShineIn", true);
+
+        if (_cameraAnimator != null)
+            _cameraAnimator.SetTrigger("CameraIn");
+
+        yield return new WaitForSeconds(1f);
+
+        bool jumped = JumpMapControllerTo(targetPos);
+        if (!jumped)
+        {
+            Debug.LogWarning($"[ForwardNumerator] No se encontró método de salto en MapController para targetPos={targetPos}. Revisa el nombre en MapJumpMethodName.");
+        }
+
+        if (resetViewIndexOnStageChange)
+        {
+            currentIndex = 2;
+            ApplyOffset();
+        }
+
         yield return new WaitForSeconds(0.2f);
-        _shineAnimator.SetBool("ShineIn", false);
+
+        if (_shineAnimator != null)
+            _shineAnimator.SetBool("ShineIn", false);
+
+        isMovingStage = false;
+    }
+
+    private bool JumpMapControllerTo(int targetPos)
+    {
+        if (_scriptMap == null) return false;
+
+        var type = _scriptMap.GetType();
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+
+        // 1) Intenta el método configurado en el Inspector
+        if (!string.IsNullOrEmpty(mapJumpMethodName))
+        {
+            var method = type.GetMethod(mapJumpMethodName, flags, null, new[] { typeof(int) }, null);
+            if (method != null)
+            {
+                method.Invoke(_scriptMap, new object[] { targetPos });
+                return true;
+            }
+        }
+
+        // 2) Respaldo automático por nombres comunes
+        if (mapJumpMethodCandidates != null)
+        {
+            for (int i = 0; i < mapJumpMethodCandidates.Length; i++)
+            {
+                string candidate = mapJumpMethodCandidates[i];
+                if (string.IsNullOrEmpty(candidate)) continue;
+
+                var method = type.GetMethod(candidate, flags, null, new[] { typeof(int) }, null);
+                if (method != null)
+                {
+                    mapJumpMethodName = candidate;
+                    method.Invoke(_scriptMap, new object[] { targetPos });
+                    return true;
+                }
+            }
+        }
+
+        // 3) Último recurso: si solo existe CurrentMapIndex como propiedad/campo escribible
+        var prop = type.GetProperty("CurrentMapIndex", flags);
+        if (prop != null && prop.CanWrite)
+        {
+            prop.SetValue(_scriptMap, targetPos);
+            return true;
+        }
+
+        var field = type.GetField("CurrentMapIndex", flags);
+        if (field != null)
+        {
+            field.SetValue(_scriptMap, targetPos);
+            return true;
+        }
+
+        return false;
     }
 }

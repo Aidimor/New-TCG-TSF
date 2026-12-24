@@ -17,3 +17,5 @@ MonoBehaviour:
   _specialMoves:
   - _pose: 3
     _toPos: 4
+  - _pose: 1
+    _toPos: 6

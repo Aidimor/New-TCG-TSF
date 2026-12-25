@@ -19,3 +19,9 @@ MonoBehaviour:
     _toPos: 2
   - _pose: 3
     _toPos: 0
+  _specialEvents: []
+  _itemsAssets:
+  - _pose: 1
+    _itemID: 0
+    _position: {x: 0, y: 0}
+    _obtained: 0

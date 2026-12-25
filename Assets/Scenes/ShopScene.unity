@@ -331,7 +331,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 12045f29dde9b6547b1b6165bece3494, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  _scene: 1
+  _scene: 0
   shopSceneName: ShopScene
   fightSceneName: FightScene
 --- !u!4 &334740646

@@ -12,10 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 767fb923b0e1dec47b2c7763440b90d6, type: 3}
   m_Name: 5-A
   m_EditorClassIdentifier: Assembly-CSharp::AquariumMapData
-  mapReference: {fileID: 2800000, guid: ca17b7ae1ac38074698ecaba8d9b1fcb, type: 3}
-  heightReference: {fileID: 2800000, guid: 60b61cee2e3f8b1468a63ca395150e30, type: 3}
+  mapReference: {fileID: 2800000, guid: 990657dbcc6a37d4b9bbd7ba74f01bb9, type: 3}
+  heightReference: {fileID: 2800000, guid: 3e411dc87860ab84f89fa6d1152dd1ae, type: 3}
   _specialMoves:
   - _pose: 3
     _toPos: 4
   - _pose: 1
     _toPos: 6
+  _specialEvents: []
+  _itemsAssets:
+  - _itemID: 
+    _position: {x: 0, y: 0}
+    _obtained: 0

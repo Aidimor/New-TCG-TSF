@@ -71,6 +71,9 @@ public class ExplorationController : MonoBehaviour
             ResolveTextureProperty();
             ApplyOffset();
         }
+
+        if (_scriptMap != null)
+            _scriptMap.RefreshSpecialEvents(GetCurrentPose());
     }
 
     void Update()
@@ -161,6 +164,9 @@ public class ExplorationController : MonoBehaviour
             if (targetMaterial.HasProperty(texturePropertyName))
                 targetMaterial.SetTextureOffset(texturePropertyName, viewOffsets[clamped]);
         }
+
+        if (_scriptMap != null)
+            _scriptMap.RefreshSpecialEvents(GetCurrentPose());
     }
 
     public IEnumerator ChangeNumerator(int ID)
@@ -250,6 +256,10 @@ public class ExplorationController : MonoBehaviour
         {
             currentIndex = 2;
             ApplyOffset();
+        }
+        else if (_scriptMap != null)
+        {
+            _scriptMap.RefreshSpecialEvents(GetCurrentPose());
         }
 
         yield return new WaitForSeconds(0.2f);

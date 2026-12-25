@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -15,6 +16,22 @@ public class MapController : MonoBehaviour
         public List<Image> _mapSquare = new List<Image>();
         public List<int> _idMap = new List<int>();
         public Vector2 _spacing = new Vector2(250f, 250f);
+    }
+
+    [Serializable]
+    public struct KeycardVisual
+    {
+        public AquariumMapData.ItemId itemId;
+        public Sprite sprite;
+    }
+
+    private sealed class SpawnedItemEntry
+    {
+        public AquariumMapData map;
+        public AquariumMapData.ItemsAssets data;
+        public GameObject instance;
+        public Coroutine showCoroutine;
+        public int showRequestVersion;
     }
 
     [Header("Minimap")]
@@ -56,7 +73,22 @@ public class MapController : MonoBehaviour
     [SerializeField] private bool resetViewIndexOnStageChange = false;
     [SerializeField] private UnityEvent<int, AquariumMapData> onStageChanged;
 
+    [Header("Item Pool (Pre-Instantiated)")]
+    [SerializeField] private Transform itemsParent;
+    [SerializeField] private GameObject defaultItemPrefab;
+    [SerializeField] private float itemZOffset = 0f;
+    [SerializeField] private float itemAppearDelay = 1f;
+    [SerializeField] private bool markObtainedOnClick = true;
+    [SerializeField]
+    private List<KeycardVisual> keycardVisuals = new List<KeycardVisual>
+    {
+        new KeycardVisual { itemId = AquariumMapData.ItemId.RedCard },
+        new KeycardVisual { itemId = AquariumMapData.ItemId.YellowCard },
+        new KeycardVisual { itemId = AquariumMapData.ItemId.GreenCard }
+    };
+
     public event Action<int, AquariumMapData> StageChanged;
+    public event Action<string, AquariumMapData.ItemsAssets> ItemCollected;
 
     public IReadOnlyList<AquariumMapData> Maps => maps;
     public int CurrentMapIndex => currentMapIndex;
@@ -68,13 +100,20 @@ public class MapController : MonoBehaviour
 
     private readonly Dictionary<int, Vector2Int> minimapCoords = new Dictionary<int, Vector2Int>();
     private readonly List<GameObject> spawnedSquares = new List<GameObject>();
+    private readonly List<SpawnedItemEntry> itemPool = new List<SpawnedItemEntry>();
     private Image cleanTemplate;
     private Vector2 startImageBasePos;
     private Vector2 targetStartImagePos;
     private float targetAngleZ;
     private Quaternion targetRotatorRotation = Quaternion.identity;
     private int lastLoggedViewIdx = -1;
+    private int lastSeenViewIdx = -1;
     private bool minimapBuilt = false;
+
+    public GameObject _machineObject;
+    [SerializeField] private GameObject _brokenMachineObject;
+
+    public GameObject _itemParticleObejct;
 
     void Start()
     {
@@ -82,15 +121,24 @@ public class MapController : MonoBehaviour
         {
             currentMapIndex = Mathf.Clamp(currentMapIndex, 0, maps.Count - 1);
 
+            PreInstantiateAllItems();
+
             if (buildMinimapOnStart)
                 BuildMinimap();
 
             ApplyMap(maps[currentMapIndex], notify: true, snapImmediate: true);
         }
+
+        SyncViewDependentObjects(force: true);
     }
 
     void Update()
     {
+        if (explorationController != null && explorationController.currentIndex != lastSeenViewIdx)
+        {
+            SyncViewDependentObjects(force: false);
+        }
+
         if (!minimapBuilt || _miniMapAssets == null || _miniMapAssets._startImage == null)
             return;
 
@@ -113,6 +161,223 @@ public class MapController : MonoBehaviour
         rotatorRt.localRotation = Quaternion.Euler(0f, 0f, finalZOnly.eulerAngles.z);
     }
 
+    private void OnDestroy()
+    {
+        ClearItemPool();
+    }
+
+    private void PreInstantiateAllItems()
+    {
+        ClearItemPool();
+
+        if (defaultItemPrefab == null || maps == null)
+            return;
+
+        Transform parent = itemsParent != null ? itemsParent : transform;
+
+        for (int m = 0; m < maps.Count; m++)
+        {
+            AquariumMapData map = maps[m];
+            if (map == null || map._itemsAssets == null) continue;
+
+            for (int i = 0; i < map._itemsAssets.Length; i++)
+            {
+                AquariumMapData.ItemsAssets itemData = map._itemsAssets[i];
+                if (itemData == null) continue;
+
+                Vector3 pos = new Vector3(itemData._position.x, itemData._position.y, itemZOffset);
+                GameObject instance = Instantiate(defaultItemPrefab, pos, Quaternion.identity, parent);
+                instance.name = $"Item_{map.name}_{itemData._itemID}_{i}";
+                instance.SetActive(false);
+
+                SpriteRenderer sr = instance.GetComponentInChildren<SpriteRenderer>();
+                if (sr != null && TryGetKeycardSprite(itemData._itemID, out Sprite cardSprite))
+                {
+                    sr.sprite = cardSprite;
+                }
+
+                SpawnedItemEntry entry = new SpawnedItemEntry
+                {
+                    map = map,
+                    data = itemData,
+                    instance = instance
+                };
+
+                ItemScript itemScript = instance.GetComponent<ItemScript>();
+                if (itemScript != null)
+                {
+                    itemScript.SetItemId(itemData._itemID.ToString());
+                    itemScript.OnItemClicked += clickedId => HandleItemClicked(clickedId, entry);
+                }
+
+                itemPool.Add(entry);
+            }
+        }
+    }
+
+    private void ClearItemPool()
+    {
+        for (int i = 0; i < itemPool.Count; i++)
+        {
+            SpawnedItemEntry entry = itemPool[i];
+            if (entry == null) continue;
+
+            CancelItemShowRoutine(entry);
+
+            if (entry.instance != null)
+                Destroy(entry.instance);
+        }
+        itemPool.Clear();
+    }
+
+    public void RefreshItemsFromController()
+    {
+        AquariumMapData.ItemsAssets.Pose pose = IndexToItemPose(
+            explorationController != null ? explorationController.currentIndex : 2
+        );
+        RefreshItems(pose);
+    }
+
+    public void RefreshItems(AquariumMapData.ItemsAssets.Pose pose)
+    {
+        AquariumMapData activeMap = CurrentMap;
+
+        for (int i = 0; i < itemPool.Count; i++)
+        {
+            SpawnedItemEntry entry = itemPool[i];
+            if (entry == null || entry.instance == null || entry.data == null)
+                continue;
+
+            bool shouldShow =
+                activeMap != null &&
+                entry.map == activeMap &&
+                !entry.data._obtained &&
+                entry.data._pose == pose;
+
+            if (!shouldShow)
+            {
+                CancelItemShowRoutine(entry);
+                if (entry.instance.activeSelf)
+                    entry.instance.SetActive(false);
+                continue;
+            }
+
+            entry.instance.transform.localPosition = new Vector3(
+                entry.data._position.x,
+                entry.data._position.y,
+                itemZOffset
+            );
+
+            if (entry.instance.activeSelf)
+                continue;
+
+            if (itemAppearDelay <= 0f)
+            {
+                entry.instance.SetActive(true);
+            }
+            else if (entry.showCoroutine == null)
+            {
+                int version = ++entry.showRequestVersion;
+                entry.showCoroutine = StartCoroutine(ShowItemAfterDelay(entry, version, itemAppearDelay));
+            }
+        }
+    }
+
+    private IEnumerator ShowItemAfterDelay(SpawnedItemEntry entry, int version, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        entry.showCoroutine = null;
+
+        if (entry == null || entry.instance == null || entry.data == null)
+            yield break;
+
+        if (version != entry.showRequestVersion)
+            yield break;
+
+        AquariumMapData.ItemsAssets.Pose currentPose = IndexToItemPose(
+            explorationController != null ? explorationController.currentIndex : 2
+        );
+
+        bool stillValid =
+            CurrentMap == entry.map &&
+            !entry.data._obtained &&
+            entry.data._pose == currentPose;
+
+        if (stillValid)
+        {
+            entry.instance.transform.localPosition = new Vector3(
+                entry.data._position.x,
+                entry.data._position.y,
+                itemZOffset
+            );
+            entry.instance.SetActive(true);
+        }
+    }
+
+    private void CancelItemShowRoutine(SpawnedItemEntry entry)
+    {
+        entry.showRequestVersion++;
+        if (entry.showCoroutine != null)
+        {
+            StopCoroutine(entry.showCoroutine);
+            entry.showCoroutine = null;
+        }
+    }
+
+    private void HandleItemClicked(string clickedId, SpawnedItemEntry entry)
+    {
+        if (entry == null || entry.data == null)
+            return;
+
+        CancelItemShowRoutine(entry);
+
+        Debug.Log($"[MapController] Collected item '{clickedId}' on map '{entry.map?.name}'.", this);
+
+        if (_itemParticleObejct != null && entry.instance != null)
+        {
+            Instantiate(_itemParticleObejct, entry.instance.transform.position, Quaternion.identity);
+        }
+
+        if (markObtainedOnClick)
+        {
+            entry.data._obtained = true;
+        }
+
+        if (entry.instance != null && entry.instance.activeSelf)
+        {
+            entry.instance.SetActive(false);
+        }
+
+        ItemCollected?.Invoke(clickedId, entry.data);
+    }
+
+    private bool TryGetKeycardSprite(AquariumMapData.ItemId id, out Sprite sprite)
+    {
+        for (int i = 0; i < keycardVisuals.Count; i++)
+        {
+            if (keycardVisuals[i].itemId == id && keycardVisuals[i].sprite != null)
+            {
+                sprite = keycardVisuals[i].sprite;
+                return true;
+            }
+        }
+
+        sprite = null;
+        return false;
+    }
+
+    private void SyncViewDependentObjects(bool force)
+    {
+        int currentIdx = explorationController != null ? explorationController.currentIndex : 2;
+        if (!force && currentIdx == lastSeenViewIdx)
+            return;
+
+        lastSeenViewIdx = currentIdx;
+        RefreshSpecialEventsFromController();
+        RefreshItemsFromController();
+    }
+
     private void UpdateTargetRotationFromView()
     {
         if (explorationController == null || viewAnglesZ == null || viewAnglesZ.Length == 0)
@@ -128,6 +393,89 @@ public class MapController : MonoBehaviour
             lastLoggedViewIdx = idx;
             Debug.Log($"[MapController] rawIndex={rawIdx} -> viewIdx={idx} -> targetAngleZ={targetAngleZ}");
         }
+    }
+
+    public void RefreshSpecialEventsFromController()
+    {
+        if (explorationController == null)
+        {
+            SetEventObjects(false, false);
+            return;
+        }
+
+        AquariumMapData.SpecialMoves.Pose pose = IndexToMovePose(explorationController.currentIndex);
+        RefreshSpecialEvents(pose);
+    }
+
+    public void RefreshSpecialEvents(AquariumMapData.SpecialMoves.Pose pose)
+    {
+        bool showMachine = false;
+        bool showBrokenMachine = false;
+
+        AquariumMapData map = CurrentMap;
+        if (map != null && map._specialEvents != null)
+        {
+            for (int i = 0; i < map._specialEvents.Length; i++)
+            {
+                AquariumMapData.SpecialEvents ev = map._specialEvents[i];
+                if (ev == null) continue;
+
+                if (ConvertEventPose(ev._pose) == pose)
+                {
+                    if (ev._event == AquariumMapData.SpecialEvents.Event.Machine)
+                        showMachine = true;
+                    else if (ev._event == AquariumMapData.SpecialEvents.Event.BrokenMachine)
+                        showBrokenMachine = true;
+                }
+            }
+        }
+
+        SetEventObjects(showMachine, showBrokenMachine);
+    }
+
+    private static AquariumMapData.SpecialMoves.Pose IndexToMovePose(int index)
+    {
+        return index switch
+        {
+            0 => AquariumMapData.SpecialMoves.Pose.Back,
+            1 => AquariumMapData.SpecialMoves.Pose.Left,
+            2 => AquariumMapData.SpecialMoves.Pose.Front,
+            3 => AquariumMapData.SpecialMoves.Pose.Right,
+            _ => AquariumMapData.SpecialMoves.Pose.Front
+        };
+    }
+
+    private static AquariumMapData.ItemsAssets.Pose IndexToItemPose(int index)
+    {
+        return index switch
+        {
+            0 => AquariumMapData.ItemsAssets.Pose.Back,
+            1 => AquariumMapData.ItemsAssets.Pose.Left,
+            2 => AquariumMapData.ItemsAssets.Pose.Front,
+            3 => AquariumMapData.ItemsAssets.Pose.Right,
+            _ => AquariumMapData.ItemsAssets.Pose.Front
+        };
+    }
+
+    private void SetEventObjects(bool showMachine, bool showBrokenMachine)
+    {
+        if (_machineObject != null && _machineObject.activeSelf != showMachine)
+            _machineObject.SetActive(showMachine);
+
+        if (_brokenMachineObject != null && _brokenMachineObject.activeSelf != showBrokenMachine)
+            _brokenMachineObject.SetActive(showBrokenMachine);
+    }
+
+    private static AquariumMapData.SpecialMoves.Pose ConvertEventPose(AquariumMapData.SpecialEvents.Pose pose)
+    {
+        return pose switch
+        {
+            AquariumMapData.SpecialEvents.Pose.Left => AquariumMapData.SpecialMoves.Pose.Left,
+            AquariumMapData.SpecialEvents.Pose.Right => AquariumMapData.SpecialMoves.Pose.Right,
+            AquariumMapData.SpecialEvents.Pose.Front => AquariumMapData.SpecialMoves.Pose.Front,
+            AquariumMapData.SpecialEvents.Pose.Back => AquariumMapData.SpecialMoves.Pose.Back,
+            _ => AquariumMapData.SpecialMoves.Pose.Front
+        };
     }
 
     public bool CanMoveToNextStage()
@@ -363,6 +711,7 @@ public class MapController : MonoBehaviour
         }
 
         UpdateMinimapOffset(currentMapIndex, snapImmediate);
+        SyncViewDependentObjects(force: true);
 
         if (notify)
         {

@@ -17,3 +17,8 @@ MonoBehaviour:
   _specialMoves:
   - _pose: 1
     _toPos: 2
+  _specialEvents:
+  - _pose: 3
+    _event: 1
+    _dialoges: []
+  _itemsAssets: []

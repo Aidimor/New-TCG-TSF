@@ -1,25 +1,44 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public class ItemScript : MonoBehaviour, IPointerClickHandler
 {
-    [Header("Item Identity")]
-    [SerializeField] private string itemId = "keycard_red_01";
-    [SerializeField] private string displayName = "Red Zone Keycard";
+    public ItemPanelScript _scriptItem;
 
     [Header("Click Detection")]
     [SerializeField] private bool usePhysics2DRaycast = false;
     [SerializeField] private LayerMask clickableLayers = ~0;
+    [SerializeField] private bool blockByUiRaycast = false;
+    [SerializeField] private bool allowClickThroughNonInteractableUi = true;
+
+    [Header("Optional Inspector Callback")]
+    [SerializeField] private UnityEvent<string> onItemClickedEvent;
 
     public event Action<string> OnItemClicked;
-
-    public string ItemId => itemId;
+    public event Action<ItemsData> OnItemDataClicked;
 
     private Camera _mainCamera;
+    private static readonly List<RaycastResult> _uiHits = new List<RaycastResult>();
+
+    public ItemsData _itemChoosed;
+
+    public string ItemId => _itemChoosed != null ? _itemChoosed.name : name;
+
+    public int _eventID;
 
     private void Awake()
     {
+        if (_scriptItem == null)
+        {
+            GameObject controllerObj = GameObject.Find("ItemsController");
+            if (controllerObj != null)
+                _scriptItem = controllerObj.GetComponent<ItemPanelScript>();
+        }
+
         _mainCamera = Camera.main;
     }
 
@@ -28,8 +47,7 @@ public class ItemScript : MonoBehaviour, IPointerClickHandler
         if (!Input.GetMouseButtonDown(0))
             return;
 
-        // Skip world clicks if pointer is over UI
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        if (IsPointerBlockedByUi(Input.mousePosition))
             return;
 
         if (_mainCamera == null)
@@ -42,19 +60,52 @@ public class ItemScript : MonoBehaviour, IPointerClickHandler
 
         if (usePhysics2DRaycast)
         {
-            RaycastHit2D hit2D = Physics2D.GetRayIntersection(ray, Mathf.Infinity, clickableLayers);
-            if (hit2D.collider != null && hit2D.collider.gameObject == gameObject)
+            RaycastHit2D[] hits2D = Physics2D.GetRayIntersectionAll(ray, Mathf.Infinity, clickableLayers);
+            for (int i = 0; i < hits2D.Length; i++)
             {
-                TriggerClick();
+                if (hits2D[i].collider != null && hits2D[i].collider.gameObject == gameObject)
+                {
+                    TriggerClick();
+                    break;
+                }
             }
         }
-        else if (Physics.Raycast(ray, out RaycastHit hit3D, Mathf.Infinity, clickableLayers))
+        else
         {
-            if (hit3D.collider.gameObject == gameObject)
+            RaycastHit[] hits3D = Physics.RaycastAll(ray, Mathf.Infinity, clickableLayers);
+            for (int i = 0; i < hits3D.Length; i++)
             {
-                TriggerClick();
+                if (hits3D[i].collider != null && hits3D[i].collider.gameObject == gameObject)
+                {
+                    TriggerClick();
+                    break;
+                }
             }
         }
+    }
+
+    private bool IsPointerBlockedByUi(Vector2 pointerPos)
+    {
+        if (!blockByUiRaycast || EventSystem.current == null)
+            return false;
+
+        if (!allowClickThroughNonInteractableUi)
+            return EventSystem.current.IsPointerOverGameObject();
+
+        PointerEventData data = new PointerEventData(EventSystem.current) { position = pointerPos };
+        _uiHits.Clear();
+        EventSystem.current.RaycastAll(data, _uiHits);
+
+        for (int i = 0; i < _uiHits.Count; i++)
+        {
+            GameObject hitGo = _uiHits[i].gameObject;
+            if (hitGo == null) continue;
+
+            if (hitGo.GetComponentInParent<Selectable>() != null)
+                return true;
+        }
+
+        return false;
     }
 
     public void OnPointerClick(PointerEventData eventData)
@@ -65,14 +116,33 @@ public class ItemScript : MonoBehaviour, IPointerClickHandler
         }
     }
 
-    public void SetItemId(string newId)
+    public void SetItemData(ItemsData data)
     {
-        itemId = newId;
+        _itemChoosed = data;
     }
 
+    public void SetItemId(string newId)
+    {
+        if (_itemChoosed != null)
+            _itemChoosed.name = newId;
+    }
+
+ 
     private void TriggerClick()
     {
-        Debug.Log($"[ItemScript] Clicked '{displayName}' | itemId: '{itemId}' | object: '{name}'", this);
-        OnItemClicked?.Invoke(itemId);
+
+        switch (_eventID)
+        {
+            case 0:
+                if (_scriptItem != null)
+                    _scriptItem.StartItemGet(_itemChoosed);
+                gameObject.SetActive(false);
+                Destroy(gameObject);
+                break;
+            case 1:
+                if (_scriptItem != null)
+                    _scriptItem.DialogeShow(_itemChoosed);        
+                break;
+        }   
     }
 }

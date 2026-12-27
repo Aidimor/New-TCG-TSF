@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2337721915534020993}
   - component: {fileID: 6983464190856406216}
   - component: {fileID: 6304623995946796137}
-  m_Layer: 9
+  m_Layer: 13
   m_Name: Particle System (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4848,7 +4848,8 @@ GameObject:
   - component: {fileID: 5027503626818702792}
   - component: {fileID: 6989965001349980018}
   - component: {fileID: 8348081952500691003}
-  m_Layer: 9
+  - component: {fileID: 2490714977376244983}
+  m_Layer: 13
   m_Name: Item
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9686,3 +9687,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2cd355812d7ed2e40b005a4c097e267f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  _scriptItem: {fileID: 0}
+  usePhysics2DRaycast: 0
+  clickableLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  blockByUiRaycast: 0
+  allowClickThroughNonInteractableUi: 1
+  onItemClickedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  _itemChoosed: {fileID: 0}
+--- !u!135 &2490714977376244983
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1150942956105802232}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.05
+  m_Center: {x: 0, y: 0, z: 0}

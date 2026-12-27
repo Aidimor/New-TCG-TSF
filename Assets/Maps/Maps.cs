@@ -3,13 +3,6 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "MapData", menuName = "Map/Map Data")]
 public class AquariumMapData : ScriptableObject
 {
-    public enum ItemId
-    {
-        RedCard,
-        YellowCard,
-        GreenCard
-    }
-
     public Texture2D mapReference;
     public Texture2D heightReference;
 
@@ -44,9 +37,9 @@ public class AquariumMapData : ScriptableObject
         [System.Serializable]
         public enum Pose { Left, Right, Front, Back }
         public Pose _pose;
-        public ItemId _itemID;
+        public ItemsData _itemsData;
         public Vector2 _position;
-        public bool _obtained;
+     
     }
     public ItemsAssets[] _itemsAssets;
 }

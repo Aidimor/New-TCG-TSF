@@ -19,7 +19,9 @@ MonoBehaviour:
     _toPos: 1
   _specialEvents: []
   _itemsAssets:
-  - _pose: 0
-    _itemID: 
+  - _pose: 1
+    _itemsData: {fileID: 11400000, guid: 8841b6cbfc2c9e643b1e66b5bd611ebd, type: 2}
     _position: {x: 0, y: 0}
-    _obtained: 0
+  - _pose: 0
+    _itemsData: {fileID: 11400000, guid: 64d4b9a19cab9934c8b63d4122326bab, type: 2}
+    _position: {x: 0, y: 0}

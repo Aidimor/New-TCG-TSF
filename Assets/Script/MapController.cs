@@ -18,13 +18,6 @@ public class MapController : MonoBehaviour
         public Vector2 _spacing = new Vector2(250f, 250f);
     }
 
-    [Serializable]
-    public struct KeycardVisual
-    {
-        public AquariumMapData.ItemId itemId;
-        public Sprite sprite;
-    }
-
     private sealed class SpawnedItemEntry
     {
         public AquariumMapData map;
@@ -77,15 +70,8 @@ public class MapController : MonoBehaviour
     [SerializeField] private Transform itemsParent;
     [SerializeField] private GameObject defaultItemPrefab;
     [SerializeField] private float itemZOffset = 0f;
-    [SerializeField] private float itemAppearDelay = 1f;
+    [SerializeField, Min(0f)] private float itemAppearDelay = 1f;
     [SerializeField] private bool markObtainedOnClick = true;
-    [SerializeField]
-    private List<KeycardVisual> keycardVisuals = new List<KeycardVisual>
-    {
-        new KeycardVisual { itemId = AquariumMapData.ItemId.RedCard },
-        new KeycardVisual { itemId = AquariumMapData.ItemId.YellowCard },
-        new KeycardVisual { itemId = AquariumMapData.ItemId.GreenCard }
-    };
 
     public event Action<int, AquariumMapData> StageChanged;
     public event Action<string, AquariumMapData.ItemsAssets> ItemCollected;
@@ -101,6 +87,7 @@ public class MapController : MonoBehaviour
     private readonly Dictionary<int, Vector2Int> minimapCoords = new Dictionary<int, Vector2Int>();
     private readonly List<GameObject> spawnedSquares = new List<GameObject>();
     private readonly List<SpawnedItemEntry> itemPool = new List<SpawnedItemEntry>();
+    private readonly HashSet<AquariumMapData.ItemsAssets> obtainedItems = new HashSet<AquariumMapData.ItemsAssets>();
     private Image cleanTemplate;
     private Vector2 startImageBasePos;
     private Vector2 targetStartImagePos;
@@ -109,6 +96,18 @@ public class MapController : MonoBehaviour
     private int lastLoggedViewIdx = -1;
     private int lastSeenViewIdx = -1;
     private bool minimapBuilt = false;
+
+    private Coroutine machineTransitionCoroutine;
+    private int machineRequestVersion;
+    private bool machinePendingState;
+
+    private Coroutine brokenMachineTransitionCoroutine;
+    private int brokenMachineRequestVersion;
+    private bool brokenMachinePendingState;
+
+    [Header("Machines Appear & Hide Delay (Seconds)")]
+    [SerializeField, Min(0f)] private float machineAppearDelay = 1f;
+    [SerializeField, Min(0f)] private float brokenMachineAppearDelay = 1f;
 
     public GameObject _machineObject;
     [SerializeField] private GameObject _brokenMachineObject;
@@ -164,13 +163,31 @@ public class MapController : MonoBehaviour
     private void OnDestroy()
     {
         ClearItemPool();
+        CancelEventRoutines();
+    }
+
+    private void CancelEventRoutines()
+    {
+        machineRequestVersion++;
+        if (machineTransitionCoroutine != null)
+        {
+            StopCoroutine(machineTransitionCoroutine);
+            machineTransitionCoroutine = null;
+        }
+
+        brokenMachineRequestVersion++;
+        if (brokenMachineTransitionCoroutine != null)
+        {
+            StopCoroutine(brokenMachineTransitionCoroutine);
+            brokenMachineTransitionCoroutine = null;
+        }
     }
 
     private void PreInstantiateAllItems()
     {
         ClearItemPool();
 
-        if (defaultItemPrefab == null || maps == null)
+        if (maps == null || defaultItemPrefab == null)
             return;
 
         Transform parent = itemsParent != null ? itemsParent : transform;
@@ -185,16 +202,13 @@ public class MapController : MonoBehaviour
                 AquariumMapData.ItemsAssets itemData = map._itemsAssets[i];
                 if (itemData == null) continue;
 
+                GameObject prefabToSpawn = defaultItemPrefab;
                 Vector3 pos = new Vector3(itemData._position.x, itemData._position.y, itemZOffset);
-                GameObject instance = Instantiate(defaultItemPrefab, pos, Quaternion.identity, parent);
-                instance.name = $"Item_{map.name}_{itemData._itemID}_{i}";
-                instance.SetActive(false);
+                GameObject instance = Instantiate(prefabToSpawn, pos, Quaternion.identity, parent);
 
-                SpriteRenderer sr = instance.GetComponentInChildren<SpriteRenderer>();
-                if (sr != null && TryGetKeycardSprite(itemData._itemID, out Sprite cardSprite))
-                {
-                    sr.sprite = cardSprite;
-                }
+                string itemLabel = itemData._itemsData != null ? itemData._itemsData.name : prefabToSpawn.name;
+                instance.name = $"Item_{map.name}_{itemLabel}_{i}";
+                instance.SetActive(false);
 
                 SpawnedItemEntry entry = new SpawnedItemEntry
                 {
@@ -203,10 +217,30 @@ public class MapController : MonoBehaviour
                     instance = instance
                 };
 
-                ItemScript itemScript = instance.GetComponent<ItemScript>();
+                ItemScript itemScript = instance.GetComponentInChildren<ItemScript>(true);
                 if (itemScript != null)
                 {
-                    itemScript.SetItemId(itemData._itemID.ToString());
+                    itemScript.SetItemData(itemData._itemsData);
+
+                    if (itemData._itemsData == null)
+                    {
+                        itemScript._eventID = 0;
+                        Debug.LogWarning($"[MapController] '{map.name}' elemento {i} tiene _itemsData en null.", this);
+                    }
+                    else
+                    {
+                        switch (itemData._itemsData._eventType)
+                        {
+                            case ItemsData.EventType.Item:
+                                itemScript._eventID = 0;
+                                break;
+                            case ItemsData.EventType.Dialoge:
+                                itemScript._eventID = 1;
+                                break;
+                        }
+                    }
+
+                    itemScript.OnItemClicked -= clickedId => HandleItemClicked(clickedId, entry);
                     itemScript.OnItemClicked += clickedId => HandleItemClicked(clickedId, entry);
                 }
 
@@ -230,6 +264,17 @@ public class MapController : MonoBehaviour
         itemPool.Clear();
     }
 
+    public bool IsItemObtained(AquariumMapData.ItemsAssets itemData)
+    {
+        return itemData != null && obtainedItems.Contains(itemData);
+    }
+
+    public void ResetObtainedItems()
+    {
+        obtainedItems.Clear();
+        RefreshItemsFromController();
+    }
+
     public void RefreshItemsFromController()
     {
         AquariumMapData.ItemsAssets.Pose pose = IndexToItemPose(
@@ -251,7 +296,7 @@ public class MapController : MonoBehaviour
             bool shouldShow =
                 activeMap != null &&
                 entry.map == activeMap &&
-                !entry.data._obtained &&
+                !IsItemObtained(entry.data) &&
                 entry.data._pose == pose;
 
             if (!shouldShow)
@@ -301,7 +346,7 @@ public class MapController : MonoBehaviour
 
         bool stillValid =
             CurrentMap == entry.map &&
-            !entry.data._obtained &&
+            !IsItemObtained(entry.data) &&
             entry.data._pose == currentPose;
 
         if (stillValid)
@@ -341,7 +386,7 @@ public class MapController : MonoBehaviour
 
         if (markObtainedOnClick)
         {
-            entry.data._obtained = true;
+            obtainedItems.Add(entry.data);
         }
 
         if (entry.instance != null && entry.instance.activeSelf)
@@ -350,21 +395,6 @@ public class MapController : MonoBehaviour
         }
 
         ItemCollected?.Invoke(clickedId, entry.data);
-    }
-
-    private bool TryGetKeycardSprite(AquariumMapData.ItemId id, out Sprite sprite)
-    {
-        for (int i = 0; i < keycardVisuals.Count; i++)
-        {
-            if (keycardVisuals[i].itemId == id && keycardVisuals[i].sprite != null)
-            {
-                sprite = keycardVisuals[i].sprite;
-                return true;
-            }
-        }
-
-        sprite = null;
-        return false;
     }
 
     private void SyncViewDependentObjects(bool force)
@@ -459,11 +489,117 @@ public class MapController : MonoBehaviour
 
     private void SetEventObjects(bool showMachine, bool showBrokenMachine)
     {
-        if (_machineObject != null && _machineObject.activeSelf != showMachine)
-            _machineObject.SetActive(showMachine);
+        SyncEventObject(
+            _machineObject,
+            showMachine,
+            machineAppearDelay,
+            ref machineTransitionCoroutine,
+            ref machineRequestVersion,
+            ref machinePendingState,
+            expectedMachine: true
+        );
 
-        if (_brokenMachineObject != null && _brokenMachineObject.activeSelf != showBrokenMachine)
-            _brokenMachineObject.SetActive(showBrokenMachine);
+        SyncEventObject(
+            _brokenMachineObject,
+            showBrokenMachine,
+            brokenMachineAppearDelay,
+            ref brokenMachineTransitionCoroutine,
+            ref brokenMachineRequestVersion,
+            ref brokenMachinePendingState,
+            expectedMachine: false
+        );
+    }
+
+    private void SyncEventObject(
+        GameObject target,
+        bool shouldShow,
+        float transitionDelay,
+        ref Coroutine routine,
+        ref int requestVersion,
+        ref bool pendingState,
+        bool expectedMachine)
+    {
+        if (target == null)
+            return;
+
+        if (routine != null)
+        {
+            if (pendingState == shouldShow)
+                return;
+
+            StopCoroutine(routine);
+            routine = null;
+        }
+        else if (target.activeSelf == shouldShow)
+        {
+            return;
+        }
+
+        if (transitionDelay <= 0f)
+        {
+            requestVersion++;
+            target.SetActive(shouldShow);
+            return;
+        }
+
+        pendingState = shouldShow;
+        int version = ++requestVersion;
+        routine = StartCoroutine(SetEventObjectAfterDelay(target, shouldShow, version, expectedMachine, transitionDelay));
+    }
+
+    private IEnumerator SetEventObjectAfterDelay(
+        GameObject target,
+        bool desiredState,
+        int version,
+        bool expectedMachine,
+        float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        if (expectedMachine)
+            machineTransitionCoroutine = null;
+        else
+            brokenMachineTransitionCoroutine = null;
+
+        if (target == null)
+            yield break;
+
+        int currentVersion = expectedMachine ? machineRequestVersion : brokenMachineRequestVersion;
+        if (version != currentVersion)
+            yield break;
+
+        AquariumMapData.SpecialMoves.Pose currentPose = IndexToMovePose(
+            explorationController != null ? explorationController.currentIndex : 2
+        );
+
+        bool eventActiveInView = false;
+        AquariumMapData map = CurrentMap;
+        if (map != null && map._specialEvents != null)
+        {
+            for (int i = 0; i < map._specialEvents.Length; i++)
+            {
+                AquariumMapData.SpecialEvents ev = map._specialEvents[i];
+                if (ev == null) continue;
+
+                if (ConvertEventPose(ev._pose) == currentPose)
+                {
+                    if (expectedMachine && ev._event == AquariumMapData.SpecialEvents.Event.Machine)
+                    {
+                        eventActiveInView = true;
+                        break;
+                    }
+
+                    if (!expectedMachine && ev._event == AquariumMapData.SpecialEvents.Event.BrokenMachine)
+                    {
+                        eventActiveInView = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (eventActiveInView == desiredState && target.activeSelf != desiredState)
+            target.SetActive(desiredState);
     }
 
     private static AquariumMapData.SpecialMoves.Pose ConvertEventPose(AquariumMapData.SpecialEvents.Pose pose)
